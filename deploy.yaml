@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: job-watcher
+  namespace: test
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: job-watcher
+  namespace: test
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: job-watcher
+  namespace: test
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: job-watcher
+subjects:
+  - kind: ServiceAccount
+    name: job-watcher
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: job-watcher
+  namespace: test
+  labels:
+    app: job-watcher
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: job-watcher
+  template:
+    metadata:
+      labels:
+        app: job-watcher
+    spec:
+      serviceAccountName: job-watcher
+      containers:
+        - name: job-watcher
+          image: test-watcher
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi

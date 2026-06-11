@@ -1,0 +1,9 @@
+[project]
+name = "k8s-job-watcher"
+version = "0.1.0"
+description = "Watch K8s jobs in a namespace and alert to Feishu on failure"
+requires-python = ">=3.11"
+dependencies = [
+    "kubernetes>=29.0.0",
+    "requests>=2.31.0",
+]
