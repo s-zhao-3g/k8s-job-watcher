@@ -19,9 +19,12 @@
 | 环境变量 | 说明 | 必填 |
 | --- | --- | --- |
 | `FEISHU_WEBHOOK_URL` | 飞书机器人 Webhook 地址 | 是 |
+| `FEISHU_WEBHOOK_SIGNATURE` | 飞书机器人签名校验密钥；设置为非空值时发送时间戳和签名，未设置或为空时不签名 | 否 |
 | `NAMESPACE` | 要监控的命名空间。集群内运行时默认取 Pod 所在命名空间 | 否 |
 
 集群内运行时自动加载 in-cluster 配置；本地运行时回退到 `~/.kube/config`。
+
+如果飞书机器人开启了签名校验，将其提供的密钥填入 `FEISHU_WEBHOOK_SIGNATURE`（不是预先计算的签名）；程序会在每次发送告警时按[飞书签名校验规则](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot)生成签名。未配置该变量时保持原有发送行为。
 
 ## 本地运行
 

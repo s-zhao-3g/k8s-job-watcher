@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import hmac
 import logging
 import os
 import time
@@ -9,6 +12,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("job-watcher")
 
 FEISHU_WEBHOOK_URL = os.environ["FEISHU_WEBHOOK_URL"]
+FEISHU_WEBHOOK_SIGNATURE = os.environ.get("FEISHU_WEBHOOK_SIGNATURE")
 
 NAMESPACE_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
 
@@ -37,6 +41,19 @@ def get_failed_condition(job):
     return None
 
 
+def fill_signature(payload: dict) -> None:
+    if not FEISHU_WEBHOOK_SIGNATURE:
+        return
+
+    timestamp = str(int(time.time()))
+    string_to_sign = f"{timestamp}\n{FEISHU_WEBHOOK_SIGNATURE}"
+    signature = hmac.new(
+        string_to_sign.encode("utf-8"), b"", digestmod=hashlib.sha256
+    ).digest()
+    payload["timestamp"] = timestamp
+    payload["sign"] = base64.b64encode(signature).decode("utf-8")
+
+
 def send_feishu_alert(namespace: str, job_name: str, cronjob: str, failed_at: str, reason: str):
     card = {
         "header": {
@@ -59,9 +76,12 @@ def send_feishu_alert(namespace: str, job_name: str, cronjob: str, failed_at: st
             }
         ],
     }
+    payload = {"msg_type": "interactive", "card": card}
+    fill_signature(payload)
+
     resp = requests.post(
         FEISHU_WEBHOOK_URL,
-        json={"msg_type": "interactive", "card": card},
+        json=payload,
         timeout=10,
     )
     resp.raise_for_status()
